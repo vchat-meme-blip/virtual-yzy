@@ -1,0 +1,20 @@
+# For GPU acceleration (recommended for performance).
+# Requires an NVIDIA GPU and CUDA Toolkit 12.1.
+# This version is used by the Dockerfile.
+--extra-index-url https://download.pytorch.org/whl/cu121
+
+# Core deep learning frameworks
+torch==2.3.1
+torchaudio==2.3.1
+
+# The Text-to-Speech library
+TTS==0.22.0
+
+# Web server components
+flask==3.0.3
+flask-cors==4.0.1
+gunicorn==22.0.0
+
+# Utility libraries
+numpy==1.22.0
+soundfile==0.12.1 # Required for handling TTS audio output (numpy array)

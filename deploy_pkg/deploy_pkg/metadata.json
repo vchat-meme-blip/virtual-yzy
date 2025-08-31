@@ -1,0 +1,8 @@
+{
+  "name": "AI YZY",
+  "description": "Control real time music and chat with an AI.",
+  "requestFramePermissions": [
+    "microphone"
+  ],
+  "prompt": ""
+}

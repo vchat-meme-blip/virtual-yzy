@@ -1,0 +1,198 @@
+@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&display=swap');
+
+:root {
+  --background-color: #0d0c1d;
+  --primary-text: #e0e0e0;
+  --glow-color-1: #39ff14;
+  --glow-color-2: #fe019a;
+  --glow-color-3: #00f2ff;
+  --glass-bg: rgba(20, 15, 45, 0.4);
+  --border-radius: 1.5rem;
+  --audio-hue: 0deg;
+  --audio-glow-color: var(--glow-color-1);
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+  background-color: var(--background-color);
+  color: var(--primary-text);
+  font-family: 'Orbitron', 'Google Sans', sans-serif;
+  font-size: 14px;
+  overflow: hidden;
+}
+
+/* Top-left About link */
+#about-link {
+  position: fixed;
+  top: 2vmin;
+  left: 2vmin;
+  z-index: 300;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5vmin;
+  color: #fff;
+  text-decoration: none;
+  background: var(--glass-bg);
+  padding: 0.6vmin 1vmin;
+  border-radius: 999px;
+  border: 1px solid #ffffff33;
+  box-shadow: 0 0 10px var(--glow-color-3);
+}
+#about-link:hover { color: #fff; box-shadow: 0 0 14px var(--glow-color-2); }
+#about-link svg { width: 2.2vmin; height: 2.2vmin; }
+#about-link span { font-size: 1.6vmin; font-weight: 700; letter-spacing: 0.5px; }
+
+body.dragging {
+  cursor: ns-resize;
+}
+
+body.dragging * {
+  user-select: none;
+  pointer-events: none;
+}
+
+#app-container {
+  width: 100%;
+  height: 100%;
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+/* DJ Toggle Button */
+#dj-toggle {
+  position: fixed;
+  bottom: 2vmin;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 100;
+  padding: 1vmin 3vmin;
+  font-family: 'Orbitron', sans-serif;
+  font-size: 2.5vmin;
+  font-weight: 700;
+  color: var(--primary-text);
+  background: var(--glass-bg);
+  border: 2px solid var(--glow-color-3);
+  border-radius: 50px;
+  cursor: pointer;
+  -webkit-font-smoothing: antialiased;
+  text-transform: uppercase;
+  letter-spacing: 2px;
+  box-shadow: 0 0 10px var(--glow-color-3), 0 0 20px var(--glow-color-3) inset;
+  transition: all 0.3s ease;
+  backdrop-filter: blur(5px);
+}
+
+#dj-toggle:hover {
+  transform: translateX(-50%) scale(1.1);
+  box-shadow: 0 0 15px var(--glow-color-2), 0 0 30px var(--glow-color-2) inset;
+  border-color: var(--glow-color-2);
+  color: #fff;
+}
+
+/* Components Layering and Transitions */
+kanye-modal {
+  position: absolute;
+  z-index: 10;
+  transition: opacity 0.6s ease, transform 0.6s ease;
+  opacity: 1;
+  pointer-events: all;
+}
+
+prompt-dj-midi {
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  z-index: 1;
+  transition: all 0.6s ease;
+  filter: blur(8px);
+  opacity: 0.5;
+  transform: scale(0.9);
+  pointer-events: none;
+}
+
+#app-container.dj-mode-active kanye-modal {
+  opacity: 0;
+  pointer-events: none;
+  transform: scale(0.95);
+}
+
+#app-container.dj-mode-active prompt-dj-midi {
+  filter: blur(0px);
+  opacity: 1;
+  transform: scale(1);
+  pointer-events: all;
+}
+
+/* Settings Button */
+#settings-button {
+  position: fixed;
+  top: 2vmin;
+  right: 2vmin;
+  z-index: 200;
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 8px;
+  color: #fff;
+  transition: transform 0.3s ease, color 0.3s ease;
+}
+#settings-button:hover {
+  transform: scale(1.2) rotate(45deg);
+  color: var(--glow-color-3);
+}
+#settings-button svg {
+  width: 3vmin;
+  height: 3vmin;
+}
+
+/* Footer */
+#footer {
+  position: fixed;
+  bottom: 2vmin;
+  left: 2vmin;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  gap: 1.5vmin;
+  font-size: 1.5vmin;
+  color: #fff8;
+  background: rgba(20, 15, 45, 0.3);
+  backdrop-filter: blur(5px);
+  padding: 0.5vmin 1.5vmin;
+  border-radius: 50px;
+  border: 1px solid #fff3;
+}
+#footer a {
+  color: #fff8;
+  text-decoration: none;
+  transition: color 0.3s ease;
+  display: flex;
+  align-items: center;
+}
+#footer a:hover {
+  color: #fff;
+}
+#footer svg {
+  width: 2vmin;
+  height: 2vmin;
+}
+
+
+@media (max-width: 600px) {
+  #dj-toggle {
+    font-size: 4vmin;
+    padding: 1.5vmin 4vmin;
+    bottom: 3vmin;
+  }
+  #footer {
+    display: none;
+  }
+  #settings-button svg {
+    width: 5vmin;
+    height: 5vmin;
+  }
+}

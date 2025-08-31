@@ -1,0 +1,74 @@
+# CPU-only, lean and reliable production image (avoids huge CUDA pulls/OOM)
+# Use a tiny Python base and wheels-only installs.
+FROM python:3.10-slim
+
+# Hardening and pip optimization
+ENV DEBIAN_FRONTEND=noninteractive \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1 \
+    PIP_DEFAULT_TIMEOUT=100 \
+    HF_HUB_DISABLE_TELEMETRY=1 \
+    MPLCONFIGDIR=/tmp/matplotlib
+
+# System deps (with retries to be resilient on flaky networks)
+RUN apt-get -o Acquire::Retries=5 update && \
+    apt-get -o Dpkg::Use-Pty=0 -y --no-install-recommends install \
+      ffmpeg \
+      libsndfile1 \
+    && apt-get clean && rm -rf /var/lib/apt/lists/*
+
+# Upgrade pip for better wheel resolution
+RUN python -m pip install --upgrade pip
+
+# Workdir and dependency installation
+WORKDIR /app
+COPY requirements.txt ./
+
+# Filter out torch-family from requirements (we install CPU wheels explicitly)
+RUN set -e; \
+    touch requirements.no-torch.txt; \
+    if [ -f requirements.txt ]; then \
+      cat requirements.txt \
+      | grep -vi '^torch\($\|[^a-z]\)' \
+      | grep -vi '^torchaudio\($\|[^a-z]\)' \
+      | grep -vi '^torchvision\($\|[^a-z]\)' \
+      > requirements.no-torch.txt || true; \
+    fi; \
+    if [ ! -s requirements.no-torch.txt ]; then cp requirements.txt requirements.no-torch.txt || true; fi
+
+# Install PyTorch CPU wheels first (no CUDA, low memory)
+# Use PyTorch CPU index to ensure CPU wheels
+RUN pip install --no-cache-dir --prefer-binary \
+    --index-url https://download.pytorch.org/whl/cpu \
+    torch==2.3.1 torchaudio==2.3.1
+
+# Install heavy numeric wheels with binary preference to avoid builds
+RUN pip install --no-cache-dir --prefer-binary \
+    "numpy==1.26.*" "scipy==1.11.*"
+
+# Audio/ML deps that have wheels
+RUN pip install --no-cache-dir --prefer-binary \
+    soundfile librosa pydub
+
+# TTS with wheels (avoid source builds)
+RUN pip install --no-cache-dir --prefer-binary "TTS==0.22.0"
+
+# Install the rest (sans torch family)
+RUN if [ -f requirements.no-torch.txt ]; then \
+      pip install --no-cache-dir --prefer-binary -r requirements.no-torch.txt; \
+    else \
+      echo "No requirements file found, skipping."; \
+    fi
+
+# Copy app and switch to non-root for runtime
+RUN useradd --create-home --shell /bin/bash appuser
+WORKDIR /home/appuser/app
+COPY --chown=appuser:appuser . .
+USER appuser
+
+# Precompute prompt audio (deterministic)
+RUN ffmpeg -i kanye_voice3.wav -acodec pcm_s16le -ac 1 -ar 22050 kanye_voice_prompt.wav || true
+
+EXPOSE 9001
+CMD ["gunicorn", "--workers", "1", "--threads", "4", "--bind", "0.0.0.0:9001", "--timeout", "300", "server_code:app"]

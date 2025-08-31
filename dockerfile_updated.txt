@@ -1,0 +1,76 @@
+## World-class, memory-efficient build using NVIDIA CUDA runtime and wheels-only installs
+FROM nvidia/cuda:12.1.1-cudnn8-runtime-ubuntu22.04
+
+# Hardening and pip optimization
+ENV DEBIAN_FRONTEND=noninteractive \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1 \
+    PIP_DEFAULT_TIMEOUT=100 \
+    HF_HUB_DISABLE_TELEMETRY=1 \
+    MPLCONFIGDIR=/tmp/matplotlib
+
+# Install only essential runtime packages
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends \
+    python3 python3-pip \
+    libsndfile1 ffmpeg && \
+    apt-get clean && rm -rf /var/lib/apt/lists/*
+
+# Ensure latest pip for better wheel resolution
+RUN python3 -m pip install --no-cache-dir --upgrade pip
+
+# Work in /app for installs as root
+WORKDIR /app
+COPY requirements.txt ./
+
+# Filter out torch family (torch/torchaudio/torchvision), always produce a usable file
+RUN set -e; \
+    touch requirements.no-torch.txt; \
+    if [ -f requirements.txt ]; then \
+        cat requirements.txt \
+        | grep -vi '^torch\($\|[^a-z]\)' \
+        | grep -vi '^torchaudio\($\|[^a-z]\)' \
+        | grep -vi '^torchvision\($\|[^a-z]\)' \
+        > requirements.no-torch.txt || true; \
+    fi; \
+    if [ ! -s requirements.no-torch.txt ]; then cp requirements.txt requirements.no-torch.txt || true; fi
+
+# Install PyTorch CUDA wheels first (download only, no build)
+RUN pip install --no-cache-dir --prefer-binary \
+    torch==2.3.1+cu121 torchaudio==2.3.1+cu121 \
+    --index-url https://download.pytorch.org/whl/cu121
+
+# Install heavy wheels using prebuilt binaries to minimize memory
+RUN pip install --no-cache-dir --prefer-binary \
+    "numpy==1.26.*" "scipy==1.11.*" "numba==0.58.*" "llvmlite==0.41.*"
+
+# Audio/ML deps that have wheels
+RUN pip install --no-cache-dir --prefer-binary \
+    soundfile librosa pydub
+
+# TTS with wheels (prefer-binary to avoid building)
+RUN pip install --no-cache-dir --prefer-binary "TTS==0.22.0"
+
+# Install the rest (sans torch); fallback to requirements.txt if needed
+RUN if [ -f requirements.no-torch.txt ]; then \
+        pip install --no-cache-dir --prefer-binary -r requirements.no-torch.txt; \
+    elif [ -f requirements.txt ]; then \
+        pip install --no-cache-dir --prefer-binary -r requirements.txt; \
+    else \
+        echo "No requirements file found, skipping."; \
+    fi
+
+# Copy the application code and switch to non-root for runtime
+RUN useradd --create-home --shell /bin/bash appuser
+WORKDIR /home/appuser/app
+COPY --chown=appuser:appuser . .
+USER appuser
+
+# Prepare prompt audio (small, deterministic step)
+RUN ffmpeg -i kanye_voice3.wav -acodec pcm_s16le -ac 1 -ar 22050 kanye_voice_prompt.wav
+
+EXPOSE 9001
+
+# Gunicorn with conservative worker settings to keep memory low on start
+CMD ["gunicorn", "--workers", "1", "--threads", "4", "--bind", "0.0.0.0:9001", "--timeout", "300", "server_code:app"]
