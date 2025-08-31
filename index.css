@@ -181,6 +181,62 @@ prompt-dj-midi {
   height: 2vmin;
 }
 
+/* Floating Thought Bubbles (Lyrics & Tweets) */
+#thought-bubble-container {
+  position: fixed;
+  top: 10vmin;
+  right: 2vmin;
+  width: min(300px, 30vw);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 1.5vmin;
+  z-index: 1001;
+  pointer-events: none;
+}
+
+.floating-thought-bubble {
+  background: var(--glass-bg);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  color: var(--primary-text);
+  padding: 1.2vmin 1.8vmin;
+  border-radius: 1.2vmin;
+  border: 1px solid var(--glow-color-3);
+  box-shadow: 0 0 10px var(--glow-color-3);
+  font-size: 1.6vmin;
+  line-height: 1.5;
+  text-align: right;
+  animation: float-in 0.5s cubic-bezier(0.25, 1, 0.5, 1) forwards;
+  opacity: 0;
+}
+
+.floating-thought-bubble.fading-out {
+  animation: float-out 0.5s ease-out forwards;
+}
+
+@keyframes float-in {
+  from {
+    opacity: 0;
+    transform: translateX(50px) scale(0.9);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+}
+
+@keyframes float-out {
+  from {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateX(20px) scale(0.95);
+  }
+}
+
 
 @media (max-width: 600px) {
   #dj-toggle {
@@ -194,5 +250,16 @@ prompt-dj-midi {
   #settings-button svg {
     width: 5vmin;
     height: 5vmin;
+  }
+  #thought-bubble-container {
+    top: 2vmin;
+    left: 2vmin;
+    right: 2vmin;
+    width: auto;
+    align-items: center;
+  }
+  .floating-thought-bubble {
+    font-size: 2.2vmin;
+    text-align: center;
   }
 }

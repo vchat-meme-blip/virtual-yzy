@@ -73,22 +73,11 @@ body {
 .hero .cta-row { justify-content:center; margin-top: 2rem; }
 
 /* Feature grid */
+.section { margin-top: 4vmin; }
 .grid { display:grid; grid-template-columns: repeat(4, 1fr); gap: 1.2rem; margin-top: 2rem; }
 .card { background: var(--glass); border:1px solid var(--border); border-radius: 18px; padding: 1.4rem; backdrop-filter: blur(10px); box-shadow: 0 10px 40px rgba(0,0,0,.25), inset 0 0 24px rgba(255,255,255,.05); }
 .card h3 { margin: 0 0 .4rem 0; font-size: 1.2rem; }
 .card p { margin: 0; color: var(--muted); line-height: 1.55; }
-
-/* Roadmap */
-.section { margin-top: 4vmin; }
-.roadmap { display:grid; grid-template-columns: repeat(3, 1fr); gap: 1.2rem; }
-.step { background: linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.02)); border:1px dashed #ffffff33; border-radius: 16px; padding: 1.2rem; }
-.step .title { font-weight: 900; margin-bottom: .4rem; }
-
-/* Dev badge row */
-.dev-row { display:flex; align-items:center; gap: 1rem; margin-top: 2.4rem; }
-.badge svg { filter: drop-shadow(0 4px 20px rgba(0,242,255,.35)); }
-.dev-copy h3 { margin:0 0 .2rem 0; }
-.dev-copy p { margin:0; color: var(--muted); }
 
 /* Footer */
 footer { text-align:center; opacity:.7; font-size:12px; padding: 6vmin 0 4vmin; }
@@ -96,7 +85,6 @@ footer { text-align:center; opacity:.7; font-size:12px; padding: 6vmin 0 4vmin; 
 /* Responsive */
 @media (max-width: 1024px) {
   .grid { grid-template-columns: repeat(2, 1fr); }
-  .roadmap { grid-template-columns: 1fr; }
 }
 @media (max-width: 640px) {
   .nav { flex-direction: column; align-items: flex-start; gap: 1rem; }

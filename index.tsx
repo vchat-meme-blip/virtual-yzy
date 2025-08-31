@@ -23,6 +23,7 @@ let audioAnalyser: AudioAnalyser;
 let toastMessage: ToastMessage;
 let settingsModal: SettingsModal;
 let settingsButton: HTMLButtonElement;
+let thoughtBubbleContainer: HTMLDivElement;
 
 let isAiInitialized = false;
 let djInterval: number | null = null;
@@ -179,6 +180,35 @@ const KANYE_TWEETS: Tweet[] = [
   },
 ];
 
+
+/**
+ * Shows a stylish, animated thought bubble on the right side of the screen.
+ * Used for DJ lyrics and Kanye tweets.
+ */
+function showFloatingThought(text: string, duration: number = 8000) {
+  if (!thoughtBubbleContainer) return;
+
+  const bubble = document.createElement('div');
+  bubble.className = 'floating-thought-bubble';
+  bubble.textContent = `"${text}"`;
+  
+  // Prepend to show new bubbles at the top
+  thoughtBubbleContainer.prepend(bubble);
+
+  // Limit number of bubbles to avoid clutter
+  while (thoughtBubbleContainer.children.length > 5) {
+    thoughtBubbleContainer.lastChild?.remove();
+  }
+  
+  // Set a timer to animate out and remove the bubble
+  setTimeout(() => {
+    bubble.classList.add('fading-out');
+    // Remove from DOM after the fade-out animation completes
+    bubble.addEventListener('animationend', () => bubble.remove(), { once: true });
+  }, duration - 500); // Start fading out 500ms before removal time
+}
+
+
 /**
  * Renders the static UI shell of the application.
  * This function is called immediately on startup.
@@ -187,6 +217,10 @@ function renderAppStructure() {
   appContainer = document.createElement('div');
   appContainer.id = 'app-container';
   document.body.appendChild(appContainer);
+
+  thoughtBubbleContainer = document.createElement('div');
+  thoughtBubbleContainer.id = 'thought-bubble-container';
+  document.body.appendChild(thoughtBubbleContainer);
 
   djToggleButton = document.createElement('button');
   djToggleButton.id = 'dj-toggle';
@@ -205,7 +239,7 @@ function renderAppStructure() {
   const footer = document.createElement('footer');
   footer.id = 'footer';
   footer.innerHTML = `
-    <span>Trending AI meme 2025</span>
+    <span>Virtual AI Meme 2025</span>
     <a href="https://twitter.com" target="_blank" rel="noopener noreferrer">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="currentColor">
         <path d="M12.6.75h2.454l-5.36 6.142L16 15.25h-4.937l-3.867-5.07-4.425 5.07H.316l5.733-6.57L0 .75h5.063l3.495 4.633L12.6.75Zm-.807 13.023h1.244L4.196 2.05H2.864l9.029 11.724Z"></path>
@@ -263,7 +297,8 @@ function renderAppStructure() {
     } else if (name === 'generateAndSpeakLyrics') {
         const { lyric } = functionCall.args as { lyric: string };
         if (lyric && kanyeModal.speak) {
-            kanyeModal.speak(lyric);
+            showFloatingThought(lyric, 8000);
+            kanyeModal.speak(lyric, { singing: true });
         }
     } else if (name === 'createArt') {
       const { prompt } = args as {prompt: string};
@@ -297,8 +332,8 @@ function renderAppStructure() {
     } else if (name === 'getKanyeTweet') {
         const randomTweet = KANYE_TWEETS[Math.floor(Math.random() * KANYE_TWEETS.length)];
         const tweetText = `From ${randomTweet.date}: "${randomTweet.content}"`;
-        // Local-only behavior: show and speak, no follow-up model call
-        kanyeModal.showThoughtBubble(tweetText, 8000);
+        // Show in floating bubble, add to chat, and speak
+        showFloatingThought(tweetText, 8000);
         kanyeModal.addMessageToChat(tweetText, 'model');
         if (!isInErrorCooldown()) {
           kanyeModal.speak(tweetText);
@@ -376,7 +411,7 @@ When in DJ MODE, you are a multitasking genius, performing a live DJ set while a
             properties: {
               prompts: {
                 type: Type.ARRAY,
-                description: "An array of 1 to 3 musical prompts to activate. Available prompts are: 'Heavy 808 beat', 'Soulful vocal sample', 'Gospel choir backdrop', 'Distorted synth bass', 'Autotuned vocal melody', 'Lush string section', 'Industrial percussion', 'Minimalist piano loop', 'Orchestral brass stabs', 'Chopped and screwed vocals', 'Driving trap hi-hats', 'Filtered funk guitar', 'Deep sub bass', 'Ethereal synth pads', 'Aggressive drum machine', 'Vintage record crackle'.",
+                description: "An array of 1 to 3 musical prompts to activate. Available prompts are: 'Heavy 808 beat', 'Soulful vocal sample', 'Gospel choir backdrop', 'Distorted synth bass', 'Autotuned vocal melody', 'Lush string section', 'Industrial percussion', 'Minimalist piano loop', 'Orchestral brass stabs', 'Chopped and screwed vocals', 'Epic cinematic drums', 'Distorted guitar riff', 'Deep sub bass', 'Ethereal synth pads', 'Aggressive drum machine', 'Vintage record crackle'.",
                 items: { type: Type.STRING }
               }
             },
@@ -385,13 +420,13 @@ When in DJ MODE, you are a multitasking genius, performing a live DJ set while a
         },
         {
           name: 'generateAndSpeakLyrics',
-          description: 'Generates a short, creative, one-sentence lyric and speaks it over the music. Use this to add vocals to the track.',
+          description: 'Generates a creative, longer, multi-part lyric (2-4 lines) and speaks it over the music. Use this to add vocals to the track.',
           parameters: {
             type: Type.OBJECT,
             properties: {
               lyric: {
                 type: Type.STRING,
-                description: 'The creative, one-sentence lyric to be spoken. e.g., "The future is now, I am the future."'
+                description: 'The creative, multi-line lyric to be spoken. e.g., "The future is now, I am the future. The vision is clear, can you see it too?"'
               }
             },
             required: ['lyric']
@@ -438,20 +473,28 @@ When in DJ MODE, you are a multitasking genius, performing a live DJ set while a
     }
   };
 
-  const speak = async (text: string): Promise<{ audioUrl?: string }> => {
-    const ssmlText = text.trim().startsWith('<speak>') 
-      ? text
-      : `<speak>${text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')}</speak>`;
+  const speak = async (text: string, options?: { singing?: boolean }): Promise<{ audioUrl?: string }> => {
+    let finalSsmlText: string;
+
+    if (options?.singing) {
+      // It's a lyric from DJ mode. It's plain text. Wrap it to make it "sing".
+      const escapedText = text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      finalSsmlText = `<speak><prosody rate="fast" pitch="+3st">${escapedText}</prosody></speak>`;
+    } else {
+      // It's a regular chat message. It might already be SSML from the model.
+      finalSsmlText = text.trim().startsWith('<speak>') 
+        ? text
+        : `<speak>${text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')}</speak>`;
+    }
 
     try {
       // Give immediate UI feedback that the AI is "thinking" of what to say.
       kanyeModal.showThoughtBubble('Synthesizing voice...', 10000); 
 
-      // Using /api/synthesize as it's a common convention and may have the correct CORS policy.
       const response = await fetch(`${TTS_BASE}/api/synthesize`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text: ssmlText, speaker: 'kanye' }),
+        body: JSON.stringify({ text: finalSsmlText, speaker: 'kanye' }),
       });
 
       if (!response.ok) {
@@ -673,7 +716,7 @@ When in DJ MODE, you are a multitasking genius, performing a live DJ set while a
     };
 
     performDjAction();
-    djInterval = window.setInterval(performDjAction, 30000); // AI acts every 30 seconds
+    djInterval = window.setInterval(performDjAction, 10000); // AI acts every 10 seconds
   };
 
   stopDjMode = () => {
@@ -732,8 +775,8 @@ const DEFAULT_PROMPTS = [
   { color: '#d9b2ff', text: 'Minimalist piano loop' },
   { color: '#ff25f6', text: 'Orchestral brass stabs' },
   { color: '#9900ff', text: 'Chopped and screwed vocals' },
-  { color: '#d8ff3e', text: 'Driving trap hi-hats' },
-  { color: '#5200ff', text: 'Filtered funk guitar' },
+  { color: '#d8ff3e', text: 'Epic cinematic drums' },
+  { color: '#5200ff', text: 'Distorted guitar riff' },
   { color: '#2af6de', text: 'Deep sub bass' },
   { color: '#3dffab', text: 'Ethereal synth pads' },
   { color: '#ffdd28', text: 'Aggressive drum machine' },

@@ -301,7 +301,7 @@ export class KanyeModal extends LitElement {
 
   @property({ type: Number }) audioLevel = 0;
   @property({ type: Object }) chat: Chat | null;
-  @property({ type: Object }) speak: (text: string) => void;
+  @property({ type: Object }) speak: (text: string, options?: { singing?: boolean }) => void;
   @property({ type: Object }) playAudioUrl?: (url: string) => Promise<void>;
   @property({ type: Array }) KANYE_TWEETS: Array<{content: string, date: string}>;
   @property({ type: Object }) onFunctionCall: (call: FunctionCall) => void;
@@ -313,7 +313,7 @@ export class KanyeModal extends LitElement {
   
   constructor(
     chat: Chat | null, 
-    speak: (text: string) => void, 
+    speak: (text: string, options?: { singing?: boolean }) => void, 
     tweets: Array<{content: string, date: string}>,
     onFunctionCall: (call: FunctionCall) => void,
   ) {

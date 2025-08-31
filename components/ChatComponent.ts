@@ -141,7 +141,7 @@ export class ChatComponent extends LitElement {
   `;
 
   @property({ type: Object }) chat: Chat | null = null;
-  @property({ type: Object }) speak: (text: string) => Promise<{ audioUrl?: string }> = async () => ({ });
+  @property({ type: Object }) speak: (text: string, options?: { singing?: boolean }) => Promise<{ audioUrl?: string }> = async () => ({ });
   @property({ type: Object }) playAudioUrl: (url: string) => Promise<void> = async () => {};
   @property({ type: Array }) tweets: Array<{content: string, date: string}> = [];
   @property({ type: Object }) onFunctionCall: (call: FunctionCall) => void = () => {};
